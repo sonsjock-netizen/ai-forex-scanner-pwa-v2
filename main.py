@@ -1,0 +1,141 @@
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs
+import json
+import os
+
+# Resolve private storage BEFORE importing scanner.
+try:
+    from android.storage import app_storage_path
+    PRIVATE_DIR = Path(app_storage_path())
+except ImportError:
+    PRIVATE_DIR = Path.home() / ".ai_forex_scanner"
+
+PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
+os.environ["ANDROID_PRIVATE"] = str(PRIVATE_DIR)
+
+KEY_FILE = PRIVATE_DIR / "twelve_data_api_key.txt"
+
+from config import APP_NAME, PAIRS
+import scanner
+from scanner import get_market_data
+from signals import analyze_market
+
+BASE_DIR = Path(__file__).resolve().parent
+HOST = "127.0.0.1"
+PORT = 5000
+
+
+class ScannerHandler(BaseHTTPRequestHandler):
+
+    def send_json(self, data):
+        body = json.dumps(data).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+
+        if path in ("/", "/index.html"):
+            html = (BASE_DIR / "dashboard.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+
+        elif path == "/api/health":
+            self.send_json({
+                "status": "ok",
+                "app": APP_NAME,
+                "mode": "DEMO",
+                "live_trading": "disabled"
+            })
+
+        elif path == "/api/settings":
+            self.send_json({
+                "api_key_configured": bool(scanner.TWELVE_DATA_API_KEY)
+            })
+
+        elif path == "/api/scan":
+            query = parse_qs(urlparse(self.path).query)
+            requested = query.get("pairs", [])
+
+            if not requested:
+                self.send_json({"error": "Please select at least one market."})
+                return
+
+            selected = list(dict.fromkeys(
+                pair for pair in requested[0].split(",")
+                if pair in PAIRS
+            ))
+
+            if not selected:
+                self.send_json({"error": "No valid markets selected."})
+                return
+
+            results = {}
+
+            for pair in selected:
+                candles = get_market_data(pair)
+
+                if candles:
+                    results[pair] = analyze_market(candles)
+                else:
+                    results[pair] = {
+                        "signal": "ERROR",
+                        "reason": "Market data unavailable"
+                    }
+
+            self.send_json(results)
+
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/settings":
+            self.send_response(404)
+            self.end_headers()
+            return
+
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+
+            if length <= 0 or length > 4096:
+                self.send_json({"error": "Invalid request size."})
+                return
+
+            data = json.loads(self.rfile.read(length))
+            api_key = data.get("api_key", "").strip()
+
+            if not api_key:
+                self.send_json({"error": "API key cannot be empty."})
+                return
+
+            KEY_FILE.write_text(api_key, encoding="utf-8")
+            try:
+                KEY_FILE.chmod(0o600)
+            except OSError:
+                pass
+
+            scanner.TWELVE_DATA_API_KEY = api_key
+
+            self.send_json({
+                "status": "saved",
+                "api_key_configured": True
+            })
+
+        except (ValueError, TypeError, json.JSONDecodeError):
+            self.send_json({"error": "Invalid settings data."})
+        except OSError:
+            self.send_json({"error": "Could not save API key."})
+
+
+if __name__ == "__main__":
+    server = HTTPServer((HOST, PORT), ScannerHandler)
+    print(f"{APP_NAME} Android server running on port {PORT}")
+    server.serve_forever()

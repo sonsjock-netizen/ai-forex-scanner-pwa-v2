@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Forex Trading Scanner</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 16px;
+    background: #101827;
+    color: #f1f5f9;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 1200px;
+    margin: auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+h1 {
+    font-size: 23px;
+    margin: 0;
+}
+
+.subtitle {
+    color: #94a3b8;
+    margin-top: 7px;
+    font-size: 13px;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+.status {
+    background: #1e293b;
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    color: #94a3b8;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+.card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.card h2 {
+    font-size: 17px;
+    margin: 0 0 12px;
+}
+
+.signal {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 14px;
+}
+
+.BUY { color: #22c55e; }
+.SELL { color: #ef4444; }
+.HOLD { color: #facc15; }
+.ERROR { color: #fb923c; }
+.trend {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.trend-strong-bullish {
+    color: #22c55e;
+}
+
+.trend-bullish {
+    color: #86efac;
+}
+
+.trend-sideways {
+    color: #facc15;
+}
+
+.trend-bearish {
+    color: #f87171;
+}
+
+.trend-strong-bearish {
+    color: #dc2626;
+}
+
+.strength {
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.strength-strong {
+    color: #22c55e;
+}
+
+.strength-moderate {
+    color: #facc15;
+}
+
+.strength-weak {
+    color: #ef4444;
+}
+
+.score {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid #334155;
+    font-size: 13px;
+}
+
+.row span:first-child {
+    color: #94a3b8;
+}
+
+.row span:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.section-title {
+    color: #60a5fa;
+    font-size: 12px;
+    font-weight: bold;
+    margin-top: 14px;
+    margin-bottom: 5px;
+}
+
+.warning {
+    margin-top: 20px;
+    padding: 14px;
+    background: #332b18;
+    border: 1px solid #80651f;
+    border-radius: 10px;
+    color: #facc15;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+footer {
+    margin-top: 18px;
+    color: #64748b;
+    text-align: center;
+    font-size: 12px;
+}
+
+@media(max-width: 480px) {
+    body { padding: 10px; }
+    h1 { font-size: 19px; }
+    button { width: 100%; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <div>
+        <h1>AI Forex Trading Scanner</h1>
+        <div class="subtitle">Forex and Gold Market Analysis</div>
+    </div>
+    <button id="refreshBtn" onclick="loadMarkets()">
+        Refresh Markets
+    </button>
+</header>
+
+<div class="status" id="status">
+    Waiting for market data...
+</div>
+
+<section style="margin:20px 0;padding:16px;background:#182235;border:1px solid #34445e;border-radius:12px;">
+    <h3 style="margin-top:0;">Choose Markets to Scan</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+        <button type="button" onclick="selectAllMarkets()">Select All</button>
+        <button type="button" onclick="clearAllMarkets()">Clear All</button>
+    </div>
+    <div id="marketOptions" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;"></div>
+</section>
+
+<div class="grid" id="markets"></div>
+
+<div class="warning">
+    DEMO MODE — Signals are experimental and are not guaranteed.
+    Confidence scores are rule-based scores, not probabilities of profit.
+    Current prices are reference prices, not confirmed executable entries.
+    No real trades are placed by this dashboard.
+</div>
+
+<footer>
+    AI Forex Trading Scanner | Android App
+</footer>
+
+</div>
+
+<script>
+const marketNames = {
+    "EURUSD=X": "EUR/USD",
+    "GBPUSD=X": "GBP/USD",
+    "USDJPY=X": "USD/JPY",
+    "AUDUSD=X": "AUD/USD",
+    "USDCAD=X": "USD/CAD",
+    "USDCHF=X": "USD/CHF",
+    "NZDUSD=X": "NZD/USD",
+    "XAUUSD=X": "Gold Spot (XAU/USD)"
+};
+
+function format(value) {
+    if (value === null || value === undefined) {
+        return "N/A";
+    }
+
+    return Number(value).toString();
+}
+
+function formatPrice(pair, value) {
+    if (value === null || value === undefined) {
+        return "N/A";
+    }
+
+    const decimals = pair === "GC=F" ? 2 :
+                     pair === "USDJPY=X" ? 3 : 5;
+
+    return Number(value).toFixed(decimals);
+}
+
+function createRow(label, value) {
+    return `
+        <div class="row">
+            <span>${label}</span>
+            <span>${value}</span>
+        </div>
+    `;
+}
+
+function createCard(pair, data) {
+    const name = marketNames[pair] || pair;
+    const signal = data.signal || "ERROR";
+    
+const trend = data.trend || "UNKNOWN";
+const trendClass = trend.toLowerCase().replaceAll(" ", "-");
+    const strength = data.signal_strength || "UNKNOWN";
+    const strengthClass = strength.toLowerCase();
+    if (signal === "ERROR") {
+        return `
+            <div class="card">
+                <h2>${name}</h2>
+                <div class="signal ERROR">ERROR</div>
+                ${createRow("Reason", data.reason || "Data unavailable")}
+            </div>
+        `;
+    }
+
+    return `
+        <div class="card">
+            <h2>${name}</h2>
+<div class="trend trend-${trendClass}">Market Trend: ${trend}</div>
+            <div class="strength strength-${strengthClass}">Market Strength: ${strength}</div>
+            <div class="signal ${signal}">
+                ${signal}
+                <span class="score">
+                    Score: ${format(data.confidence)}
+                </span>
+            </div>
+
+            <div class="section-title">TRADE LEVELS</div>
+            ${createRow("Current price", formatPrice(pair, data.price))}
+            ${createRow("Stop loss", formatPrice(pair, data.stop_loss))}
+            ${createRow("Take profit", formatPrice(pair, data.take_profit))}
+
+            <div class="section-title">TECHNICAL INDICATORS</div>
+            ${createRow("RSI", format(data.rsi))}
+            ${createRow("EMA 9", format(data.ema9))}
+            ${createRow("EMA 21", format(data.ema21))}
+            ${createRow("EMA 50", format(data.ema50))}
+            ${createRow("MACD", format(data.macd))}
+            ${createRow("ATR", format(data.atr))}
+        </div>
+    `;
+}
+
+function renderMarketOptions() {
+    const container = document.getElementById("marketOptions");
+
+    container.innerHTML = Object.entries(marketNames).map(([pair, name]) => `
+        <label style="display:flex;align-items:center;gap:8px;padding:8px;background:#223149;border-radius:7px;">
+            <input type="checkbox" class="market-checkbox" value="${pair}" checked>
+            <span>${name}</span>
+        </label>
+    `).join("");
+}
+
+function getSelectedMarkets() {
+    return [...document.querySelectorAll(".market-checkbox:checked")]
+        .map(input => input.value);
+}
+
+function selectAllMarkets() {
+    document.querySelectorAll(".market-checkbox")
+        .forEach(input => input.checked = true);
+    loadMarkets();
+}
+
+function clearAllMarkets() {
+    document.querySelectorAll(".market-checkbox")
+        .forEach(input => input.checked = false);
+
+    document.getElementById("markets").innerHTML = "";
+    document.getElementById("status").textContent =
+        "No markets selected. Choose at least one market to scan.";
+}
+
+async function loadMarkets() {
+    const button = document.getElementById("refreshBtn");
+    const status = document.getElementById("status");
+    const markets = document.getElementById("markets");
+    const selected = getSelectedMarkets();
+
+    if (selected.length === 0) {
+        markets.innerHTML = "";
+        status.textContent = "Select at least one market to scan.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Scanning...";
+    status.textContent = "Scanning " + selected.length + " selected market(s)...";
+
+    try {
+        const query = encodeURIComponent(selected.join(","));
+        const response = await fetch("/api/scan?pairs=" + query);
+
+        if (!response.ok) {
+            throw new Error("Server returned HTTP " + response.status);
+        }
+
+        const data = await response.json();
+
+        markets.innerHTML = selected.map(pair => createCard(
+            pair,
+            data[pair] || {
+                signal: "ERROR",
+                reason: "No result returned"
+            }
+        )).join("");
+
+        status.textContent =
+            "Scanned " + selected.length + " market(s). Last updated: " +
+            new Date().toLocaleTimeString();
+
+    } catch (error) {
+        status.textContent = "Error: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Refresh Markets";
+    }
+}
+
+// Automatic market refresh every 5 minutes
+renderMarketOptions();
+loadMarkets();
+setInterval(() => {
+    if (!document.hidden) {
+        loadMarkets();
+    }
+}, 5 * 60 * 1000);
+
+</script>
+
+</body>
+</html>
