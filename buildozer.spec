@@ -25,3 +25,7 @@ p4a.port = 5000
 
 log_level = 2
 warn_on_root = 1
+
+android.sdk_path = /usr/local/lib/android/sdk
+android.skip_update = True
+android.api = 35
