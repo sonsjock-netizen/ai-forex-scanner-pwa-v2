@@ -19,6 +19,7 @@ android.archs = arm64-v8a
 android.minapi = 24
 android.api = 35
 android.skip_update = True
+p4a.branch = master
 android.sdk_path = /usr/local/lib/android/sdk
 
 
