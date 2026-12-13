@@ -16,7 +16,7 @@ fullscreen = 0
 
 android.permissions = INTERNET
 android.archs = arm64-v8a
-android.minapi = 23
+android.minapi = 24
 android.api = 35
 android.skip_update = True
 android.sdk_path = /usr/local/lib/android/sdk
