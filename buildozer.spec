@@ -9,7 +9,7 @@ source.include_exts = py,html,txt
 
 version = 1.0.0
 
-requirements = python3,requests,numpy
+requirements = python3,requests==2.32.3,numpy
 
 orientation = portrait
 fullscreen = 0
@@ -19,7 +19,7 @@ android.archs = arm64-v8a
 android.minapi = 24
 android.api = 35
 android.skip_update = True
-p4a.branch = master
+p4a.branch = develop
 android.sdk_path = /usr/local/lib/android/sdk
 
 
