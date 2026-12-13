@@ -17,6 +17,10 @@ fullscreen = 0
 android.permissions = INTERNET
 android.archs = arm64-v8a
 android.minapi = 23
+android.api = 35
+android.skip_update = True
+android.sdk_path = /usr/local/lib/android/sdk
+
 
 p4a.bootstrap = webview
 p4a.port = 5000
@@ -26,6 +30,3 @@ p4a.port = 5000
 log_level = 2
 warn_on_root = 1
 
-android.sdk_path = /usr/local/lib/android/sdk
-android.api = 35
-android.build_tools_version = 35.0.0
