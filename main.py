@@ -22,8 +22,8 @@ from scanner import get_market_data
 from signals import analyze_market
 
 BASE_DIR = Path(__file__).resolve().parent
-HOST = "127.0.0.1"
-PORT = 5000
+HOST = "0.0.0.0"
+PORT = int(os.environ.get("PORT", "5000"))
 
 
 class ScannerHandler(BaseHTTPRequestHandler):
