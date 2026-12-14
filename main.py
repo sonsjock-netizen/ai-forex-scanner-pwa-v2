@@ -18,7 +18,7 @@ KEY_FILE = PRIVATE_DIR / "twelve_data_api_key.txt"
 
 from config import APP_NAME, PAIRS
 import scanner
-from scanner import get_market_data
+from scanner import get_market_data_with_source
 from signals import analyze_market
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -60,6 +60,12 @@ class ScannerHandler(BaseHTTPRequestHandler):
                 "api_key_configured": bool(scanner.TWELVE_DATA_API_KEY)
             })
 
+        elif path == "/api/providers":
+            self.send_json({
+                "configured": scanner.provider_configuration(),
+                "note": "Key presence is not proof of provider access; successful data is confirmed during scanning."
+            })
+
         elif path == "/api/scan":
             query = parse_qs(urlparse(self.path).query)
             requested = query.get("pairs", [])
@@ -80,10 +86,11 @@ class ScannerHandler(BaseHTTPRequestHandler):
             results = {}
 
             for pair in selected:
-                candles = get_market_data(pair)
+                candles, provider = get_market_data_with_source(pair)
 
                 if candles:
                     results[pair] = analyze_market(candles)
+                    results[pair]["data_provider"] = provider
                 else:
                     results[pair] = {
                         "signal": "ERROR",
