@@ -225,10 +225,10 @@ footer {
 <div class="grid" id="markets"></div>
 
 <div class="warning">
-    DEMO MODE — Signals are experimental and are not guaranteed.
-    Confidence scores are rule-based scores, not probabilities of profit.
-    Current prices are reference prices, not confirmed executable entries.
-    No real trades are placed by this dashboard.
+    MARKET DATA NOTICE — The scanner uses the first provider that returns usable market candles.
+    Provider access and data freshness can vary by account, symbol, timeframe, and rate limits.
+    Signals are experimental rule-based analysis, not probabilities of profit or confirmed trade instructions.
+    Prices are reference values. This dashboard does not place real trades.
 </div>
 
 <footer>
@@ -306,6 +306,8 @@ const trendClass = trend.toLowerCase().replaceAll(" ", "-");
                     Score: ${format(data.confidence)}
                 </span>
             </div>
+
+            ${createRow("Data provider", data.data_provider || "Unknown")}
 
             <div class="section-title">TRADE LEVELS</div>
             ${createRow("Current price", formatPrice(pair, data.price))}
