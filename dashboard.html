@@ -328,7 +328,7 @@ function renderMarketOptions() {
 
     container.innerHTML = Object.entries(marketNames).map(([pair, name]) => `
         <label style="display:flex;align-items:center;gap:8px;padding:8px;background:#223149;border-radius:7px;">
-            <input type="checkbox" class="market-checkbox" value="${pair}" checked>
+            <input type="checkbox" class="market-checkbox" value="${pair}">
             <span>${name}</span>
         </label>
     `).join("");
