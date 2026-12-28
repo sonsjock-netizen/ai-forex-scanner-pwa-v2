@@ -350,10 +350,13 @@ const trendClass = trend.toLowerCase().replaceAll(" ", "-");
             ${createRow("Data provider", data.data_provider || "Unknown")}
             ${createRow("Trend data provider", data.trend_data_provider || "Unavailable")}
 
-            <div class="section-title">TRADE LEVELS</div>
-            ${createRow("Current price", formatPrice(pair, data.price))}
+            <div class="section-title">SCALPING TRADE PLAN</div>
+            ${createRow("Reference entry (latest 5m close)", formatPrice(pair, data.entry_price))}
             ${createRow("Stop loss", formatPrice(pair, data.stop_loss))}
-            ${createRow("Take profit", formatPrice(pair, data.take_profit))}
+            ${createRow("Take profit 1 · 1:1", formatPrice(pair, data.take_profit_1))}
+            ${createRow("Take profit 2 · 1:2", formatPrice(pair, data.take_profit_2))}
+            ${createRow("Take profit 3 · 1:3", formatPrice(pair, data.take_profit_3))}
+            ${createRow("Latest 5m candle time", data.candle_time || "Unavailable")}
 
             <div class="section-title">TECHNICAL INDICATORS</div>
             ${createRow("RSI", format(data.rsi))}
