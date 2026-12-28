@@ -80,9 +80,9 @@ def get_alpha_vantage_data(pair, interval="5m"):
         data = response.json()
         series_key = next((key for key in data if "Time Series FX" in key), None)
         if not series_key:
-            print("Alpha Vantage unavailable for {}: {}".format(
-                pair, data.get("Note") or data.get("Information") or data.get("Error Message") or
-                "No FX intraday series; premium entitlement may be required"))
+            provider_message = (data.get("Note") or data.get("Information") or
+                                data.get("Error Message") or "No FX intraday series returned")
+            print("Alpha Vantage unavailable for {}: {}".format(pair, provider_message))
             return None
         values = []
         for stamp, item in data[series_key].items():
@@ -110,7 +110,8 @@ def get_finnhub_data(pair, interval="5m", lookback_days=5):
         response.raise_for_status()
         data = response.json()
         if data.get("s") != "ok" or not data.get("t"):
-            print("Finnhub unavailable for {}: {}".format(pair, data.get("s", "No candle data")))
+            print("Finnhub unavailable for {}: {}. Check API key validity and plan access for Forex candles.".format(
+                pair, data.get("s", "No candle data")))
             return None
         candles = []
         for i, stamp in enumerate(data["t"]):
@@ -197,8 +198,15 @@ def get_provider_diagnostics(pair, interval="5m", period="5d"):
                 results.append({"provider": name, "status": "SUCCESS",
                                 "candles": len(candles), "detail": "Usable candles received."})
             else:
-                results.append({"provider": name, "status": "FAILED",
-                                "candles": 0, "detail": "No usable candles returned. Check provider access, limits, symbol and timeframe."})
+                if key == "alpha_vantage" and ALPHA_VANTAGE_API_KEY:
+                    results.append({"provider": name, "status": "PLAN_RESTRICTED",
+                                    "candles": 0, "detail": "Your key is present, but Alpha Vantage FX_INTRADAY (5m/15m) is a premium endpoint. Free accounts cannot use it for this scalping feed. Keep Twelve Data/Yahoo as active sources."})
+                elif key == "finnhub" and FINNHUB_API_KEY:
+                    results.append({"provider": name, "status": "CHECK_PLAN",
+                                    "candles": 0, "detail": "Your key is present, but Finnhub returned no Forex candles. This can indicate free-plan entitlement limits, an unsupported OANDA symbol, or account/key restrictions. Verify Forex candle access in your Finnhub dashboard."})
+                else:
+                    results.append({"provider": name, "status": "FAILED",
+                                    "candles": 0, "detail": "No usable candles returned. Check API key, provider access, limits, symbol and timeframe."})
         except Exception as error:
             results.append({"provider": name, "status": "FAILED",
                             "candles": 0, "detail": type(error).__name__})
