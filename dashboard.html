@@ -13,8 +13,8 @@
 body {
     margin: 0;
     padding: 16px;
-    background: #101827;
-    color: #f1f5f9;
+    background: #071321;
+    color: #e6f7ff;
     font-family: Arial, sans-serif;
 }
 
@@ -38,13 +38,13 @@ h1 {
 }
 
 .subtitle {
-    color: #94a3b8;
+    color: #91adbf;
     margin-top: 7px;
     font-size: 13px;
 }
 
 button {
-    background: #2563eb;
+    background: #0891b2;
     color: white;
     border: none;
     border-radius: 8px;
@@ -58,12 +58,30 @@ button:disabled {
     opacity: 0.5;
 }
 
+button:hover:not(:disabled) {
+    background: #0e7490;
+    box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.25), 0 0 18px rgba(34, 211, 238, 0.12);
+}
+
+button:focus-visible, input:focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 3px;
+}
+
+.card, .status {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.section-title {
+    letter-spacing: 0.08em;
+}
+
 .status {
-    background: #1e293b;
+    background: #0d2033;
     padding: 14px;
     border-radius: 10px;
     margin-bottom: 16px;
-    color: #94a3b8;
+    color: #91adbf;
 }
 
 .grid {
@@ -73,8 +91,8 @@ button:disabled {
 }
 
 .card {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #0d2033;
+    border: 1px solid #1b3a50;
     border-radius: 12px;
     padding: 16px;
 }
@@ -90,9 +108,9 @@ button:disabled {
     margin-bottom: 14px;
 }
 
-.BUY { color: #22c55e; }
-.SELL { color: #ef4444; }
-.HOLD { color: #facc15; }
+.BUY { color: #34d399; }
+.SELL { color: #fb7185; }
+.HOLD { color: #fbbf24; }
 .ERROR { color: #fb923c; }
 .trend {
     font-size: 13px;
@@ -101,23 +119,23 @@ button:disabled {
 }
 
 .trend-strong-bullish {
-    color: #22c55e;
+    color: #34d399;
 }
 
 .trend-bullish {
-    color: #86efac;
+    color: #6ee7b7;
 }
 
 .trend-sideways {
-    color: #facc15;
+    color: #fbbf24;
 }
 
 .trend-bearish {
-    color: #f87171;
+    color: #fda4af;
 }
 
 .trend-strong-bearish {
-    color: #dc2626;
+    color: #e11d48;
 }
 
 .strength {
@@ -127,19 +145,19 @@ button:disabled {
 }
 
 .strength-strong {
-    color: #22c55e;
+    color: #34d399;
 }
 
 .strength-moderate {
-    color: #facc15;
+    color: #fbbf24;
 }
 
 .strength-weak {
-    color: #ef4444;
+    color: #fb7185;
 }
 
 .score {
-    color: #94a3b8;
+    color: #91adbf;
     font-size: 12px;
     font-weight: normal;
 }
@@ -149,12 +167,12 @@ button:disabled {
     justify-content: space-between;
     gap: 10px;
     padding: 7px 0;
-    border-bottom: 1px solid #334155;
+    border-bottom: 1px solid #1b3a50;
     font-size: 13px;
 }
 
 .row span:first-child {
-    color: #94a3b8;
+    color: #91adbf;
 }
 
 .row span:last-child {
@@ -163,7 +181,7 @@ button:disabled {
 }
 
 .section-title {
-    color: #60a5fa;
+    color: #22d3ee;
     font-size: 12px;
     font-weight: bold;
     margin-top: 14px;
@@ -176,14 +194,14 @@ button:disabled {
     background: #332b18;
     border: 1px solid #80651f;
     border-radius: 10px;
-    color: #facc15;
+    color: #fbbf24;
     font-size: 12px;
     line-height: 1.6;
 }
 
 footer {
     margin-top: 18px;
-    color: #64748b;
+    color: #66869a;
     text-align: center;
     font-size: 12px;
 }
@@ -215,12 +233,12 @@ footer {
 
 <section class="card" style="margin-bottom:16px;">
     <h2>Provider Diagnostics</h2>
-    <p style="color:#94a3b8;font-size:13px;">Tests all four providers independently for the selected market. This is separate from normal automatic provider fallback.</p>
+    <p style="color:#91adbf;font-size:13px;">Tests all four providers independently for the selected market. This is separate from normal automatic provider fallback.</p>
     <button type="button" id="diagnosticsBtn" onclick="runProviderDiagnostics()">Test all providers</button>
     <div id="diagnosticsResults" style="margin-top:12px;"></div>
 </section>
 
-<section style="margin:20px 0;padding:16px;background:#182235;border:1px solid #34445e;border-radius:12px;">
+<section style="margin:20px 0;padding:16px;background:#0a1b2b;border:1px solid #24516a;border-radius:12px;">
     <h3 style="margin-top:0;">Choose Markets to Scan</h3>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
         <button type="button" onclick="selectAllMarkets()">Select All</button>
@@ -340,7 +358,7 @@ function renderMarketOptions() {
     const container = document.getElementById("marketOptions");
 
     container.innerHTML = Object.entries(marketNames).map(([pair, name]) => `
-        <label style="display:flex;align-items:center;gap:8px;padding:8px;background:#223149;border-radius:7px;">
+        <label style="display:flex;align-items:center;gap:8px;padding:8px;background:#123149;border-radius:7px;">
             <input type="checkbox" class="market-checkbox" value="${pair}">
             <span>${name}</span>
         </label>
@@ -380,11 +398,11 @@ async function runProviderDiagnostics() {
         const data = await response.json();
         if (!response.ok || data.error) throw new Error(data.error || "Diagnostics request failed");
         output.innerHTML = data.providers.map(item => {
-            const color = item.status === "SUCCESS" ? "#22c55e" :
-                          item.status === "UNSUPPORTED" ? "#facc15" : "#f87171";
+            const color = item.status === "SUCCESS" ? "#34d399" :
+                          item.status === "UNSUPPORTED" ? "#fbbf24" : "#fda4af";
             return '<div class="row"><span>' + item.provider + '</span><span style="color:' + color + ';font-weight:bold;">' +
                 item.status + ' · ' + item.candles + ' candles</span></div>' +
-                '<div style="font-size:12px;color:#94a3b8;padding:4px 0 9px;">' + item.detail + '</div>';
+                '<div style="font-size:12px;color:#91adbf;padding:4px 0 9px;">' + item.detail + '</div>';
         }).join("");
     } catch (error) {
         output.textContent = "Diagnostics error: " + error.message;
