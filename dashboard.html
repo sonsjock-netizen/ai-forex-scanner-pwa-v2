@@ -239,7 +239,7 @@ footer {
 </div>
 
 <footer>
-    AI Forex Trading Scanner | Android App
+    AI Forex Scalping Scanner V2 | DEMO ONLY
 </footer>
 
 </div>
@@ -314,6 +314,7 @@ const trendClass = trend.toLowerCase().replaceAll(" ", "-");
                 </span>
             </div>
 
+            ${data.signal_note ? createRow("Scalping filter", data.signal_note) : ""}
             ${createRow("Entry timeframe", data.entry_timeframe || "5m")}
             ${createRow("15m trend confirmation", data.higher_timeframe_trend || "Unavailable")}
             ${createRow("Data provider", data.data_provider || "Unknown")}
