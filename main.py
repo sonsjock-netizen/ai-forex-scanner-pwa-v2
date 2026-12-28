@@ -16,9 +16,9 @@ os.environ["ANDROID_PRIVATE"] = str(PRIVATE_DIR)
 
 KEY_FILE = PRIVATE_DIR / "twelve_data_api_key.txt"
 
-from config import APP_NAME, PAIRS
+from config import APP_NAME, PAIRS, TIMEFRAMES
 import scanner
-from scanner import get_market_data_with_source
+from scanner import get_market_data_with_source, get_provider_diagnostics
 from signals import analyze_market
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -52,7 +52,10 @@ class ScannerHandler(BaseHTTPRequestHandler):
                 "status": "ok",
                 "app": APP_NAME,
                 "mode": "DEMO",
-                "live_trading": "disabled"
+                "live_trading": "disabled",
+                "strategy": "SCALPING_ONLY",
+                "entry_timeframe": TIMEFRAMES["entry"],
+                "trend_timeframe": TIMEFRAMES["trend"]
             })
 
         elif path == "/api/settings":
@@ -64,6 +67,19 @@ class ScannerHandler(BaseHTTPRequestHandler):
             self.send_json({
                 "configured": scanner.provider_configuration(),
                 "note": "Key presence is not proof of provider access; successful data is confirmed during scanning."
+            })
+
+        elif path == "/api/provider-diagnostics":
+            query = parse_qs(urlparse(self.path).query)
+            pair = query.get("pair", ["EURUSD=X"])[0]
+            if pair not in PAIRS:
+                self.send_json({"error": "Invalid market pair."})
+                return
+            self.send_json({
+                "pair": pair,
+                "strategy": "SCALPING_ONLY",
+                "timeframe": TIMEFRAMES["entry"],
+                "providers": get_provider_diagnostics(pair, TIMEFRAMES["entry"])
             })
 
         elif path == "/api/scan":
@@ -86,11 +102,26 @@ class ScannerHandler(BaseHTTPRequestHandler):
             results = {}
 
             for pair in selected:
-                candles, provider = get_market_data_with_source(pair)
+                candles, provider = get_market_data_with_source(
+                    pair, interval=TIMEFRAMES["entry"], period=TIMEFRAMES["range"]
+                )
+                trend_candles, trend_provider = get_market_data_with_source(
+                    pair, interval=TIMEFRAMES["trend"], period=TIMEFRAMES["range"]
+                )
 
                 if candles:
                     results[pair] = analyze_market(candles)
                     results[pair]["data_provider"] = provider
+                    results[pair]["strategy"] = "SCALPING_ONLY"
+                    results[pair]["entry_timeframe"] = TIMEFRAMES["entry"]
+                    results[pair]["trend_timeframe"] = TIMEFRAMES["trend"]
+                    if trend_candles:
+                        trend_analysis = analyze_market(trend_candles)
+                        results[pair]["higher_timeframe_trend"] = trend_analysis.get("trend", "UNKNOWN")
+                        results[pair]["trend_data_provider"] = trend_provider
+                    else:
+                        results[pair]["higher_timeframe_trend"] = "UNAVAILABLE"
+                        results[pair]["trend_data_provider"] = None
                 else:
                     results[pair] = {
                         "signal": "ERROR",
