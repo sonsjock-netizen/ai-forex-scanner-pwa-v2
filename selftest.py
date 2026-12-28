@@ -1,7 +1,10 @@
 """Deterministic, offline checks for the V2 scalping engine."""
 from unittest.mock import patch
+import tempfile
+import os
 import scanner
 from signals import analyze_market, confirm_scalping_signal
+from signal_tracker import process_market, get_history, get_performance
 
 
 def _analyse_with_values(price, ema_values, rsi_value, macd_value):
@@ -93,6 +96,31 @@ def run_self_tests():
             fh.assert_called_once()
             yahoo.assert_not_called()
 
+
+    def signal_tracking():
+        db_path = tempfile.mktemp(suffix=".sqlite3")
+        sample = {
+            "signal": "BUY", "candle_time": "2026-01-01T00:00:00+00:00",
+            "entry_price": 100.0, "stop_loss": 98.0,
+            "take_profit_1": 101.0, "take_profit_2": 102.0,
+            "take_profit_3": 103.0, "confidence": 80
+        }
+        try:
+            process_market("EURUSD=X", [{"time": sample["candle_time"]}], sample, "Test", db_path)
+            process_market("EURUSD=X", [{"time": sample["candle_time"]}], sample, "Test", db_path)
+            process_market("EURUSD=X", [
+                {"time": "2026-01-01T00:05:00+00:00", "high": 101.2, "low": 99.5}
+            ], None, "Test", db_path)
+            history = get_history(db_path=db_path)
+            assert len(history) == 1, history
+            assert history[0]["status"] == "TP1_HIT", history
+            stats = get_performance(db_path)
+            assert stats["wins"] == 1 and stats["resolved"] == 1, stats
+        finally:
+            if os.path.exists(db_path):
+                os.remove(db_path)
+
+    record("DEMO signal history and outcome tracking", signal_tracking)
     record("BUY / SELL / HOLD signal validation", signal_directions)
     record("5m entry vs 15m trend confirmation", timeframe_confirmation)
     record("Stop-loss / take-profit / 1:2 risk-reward", risk_and_reward)
