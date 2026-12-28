@@ -402,7 +402,7 @@ async function runProviderDiagnostics() {
         if (!response.ok || data.error) throw new Error(data.error || "Diagnostics request failed");
         output.innerHTML = data.providers.map(item => {
             const color = item.status === "SUCCESS" ? "#34d399" :
-                          item.status === "UNSUPPORTED" ? "#fbbf24" : "#fda4af";
+                          ["UNSUPPORTED", "PLAN_RESTRICTED", "CHECK_PLAN"].includes(item.status) ? "#fbbf24" : "#fda4af";
             return '<div class="row"><span>' + item.provider + '</span><span style="color:' + color + ';font-weight:bold;">' +
                 item.status + ' · ' + item.candles + ' candles</span></div>' +
                 '<div style="font-size:12px;color:#91adbf;padding:4px 0 9px;">' + item.detail + '</div>';
