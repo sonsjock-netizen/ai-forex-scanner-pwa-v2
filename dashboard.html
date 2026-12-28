@@ -443,12 +443,13 @@ async function loadTracking() {
         document.getElementById("performanceSummary").innerHTML =
             trackingRow("Total signals", performance.total_signals) +
             trackingRow("Open", performance.open) +
+            trackingRow("Expired (24h)", performance.expired) +
             trackingRow("Resolved", performance.resolved) +
             trackingRow("Wins / losses", performance.wins + " / " + performance.losses) +
             trackingRow("Win rate (resolved only)", winRate);
         const pairRows = Object.entries(performance.by_pair || {}).map(([pair, item]) =>
             trackingRow(marketNames[pair] || pair,
-                item.wins + " wins · " + item.losses + " losses · " + item.open + " open")
+                item.wins + " wins · " + item.losses + " losses · " + item.open + " open · " + (item.expired || 0) + " expired")
         ).join("");
         document.getElementById("pairPerformance").innerHTML = pairRows ||
             '<p style="color:#91adbf;">Pair statistics will appear after signals are recorded.</p>';
