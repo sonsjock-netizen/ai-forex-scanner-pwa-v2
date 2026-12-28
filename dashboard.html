@@ -241,7 +241,7 @@ footer {
 </header>
 
 <div class="status" id="status">
-    DEMO MODE · SCALPING ONLY · 5m entry / 15m trend · Real trading disabled.
+    LIVE MARKET DATA · SCALPING ANALYSIS · 5m entry / 15m trend · No trades are placed.
 </div>
 
 <section class="card" style="margin-bottom:16px;">
@@ -282,7 +282,7 @@ footer {
 </div>
 
 <footer>
-    AI Forex Scalping Scanner V2 | DEMO ONLY
+    AI Forex Scalping Scanner V2 | MARKET ANALYSIS ONLY
 </footer>
 
 </div>
@@ -549,7 +549,7 @@ async function loadMarkets() {
 // Scalping dashboard starts with no market selected; refresh only selected markets.
 renderMarketOptions();
 loadTracking();
-document.getElementById("status").textContent = "DEMO MODE · Scalping only. Select markets to begin.";
+document.getElementById("status").textContent = "LIVE MARKET DATA · Scalping analysis only. Select markets to begin. No trades are placed.";
 
 setInterval(() => {
     if (!document.hidden) {
