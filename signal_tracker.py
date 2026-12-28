@@ -82,6 +82,12 @@ def process_market(pair, candles, signal_data, provider=None, db_path=None):
                         (outcome, outcome, exit_price, str(candle.get("time") or ""), row["id"])
                     )
                     break
+                if (candle_time - entry_time).total_seconds() >= 24 * 60 * 60:
+                    connection.execute(
+                        "UPDATE signals SET status='EXPIRED', outcome='EXPIRED', closed_at=? WHERE id=? AND status='OPEN'",
+                        (str(candle.get("time") or ""), row["id"])
+                    )
+                    break
         new_id = None
         if signal_data and signal_data.get("signal") in ("BUY", "SELL"):
             entry_time = signal_data.get("candle_time")
@@ -122,6 +128,7 @@ def get_performance(db_path=None):
         wins = sum(1 for row in rows if row["status"].startswith("TP") and row["status"].endswith("_HIT"))
         losses = sum(1 for row in rows if row["status"] == "STOP_LOSS")
         opened = sum(1 for row in rows if row["status"] == "OPEN")
+        expired = sum(1 for row in rows if row["status"] == "EXPIRED")
         resolved = wins + losses
         by_pair = {}
         for row in rows:
@@ -133,9 +140,12 @@ def get_performance(db_path=None):
                 item["losses"] += 1
             elif row["status"] == "OPEN":
                 item["open"] += 1
+            elif row["status"] == "EXPIRED":
+                item["expired"] = item.get("expired", 0) + 1
         return {
             "total_signals": total, "resolved": resolved, "wins": wins, "losses": losses,
-            "open": opened, "win_rate": round((wins / resolved) * 100, 1) if resolved else None,
+            "open": opened, "expired": expired,
+            "win_rate": round((wins / resolved) * 100, 1) if resolved else None,
             "by_pair": by_pair,
             "note": "DEMO tracking only. Target hits count as wins; same-candle stop/target ambiguity counts as a stop loss."
         }
