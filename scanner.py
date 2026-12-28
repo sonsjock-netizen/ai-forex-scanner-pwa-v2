@@ -173,6 +173,38 @@ def get_market_data_with_source(pair, interval="5m", period="5d"):
     return None, None
 
 
+def get_provider_diagnostics(pair, interval="5m", period="5d"):
+    """Test each provider independently; never stop after the first success."""
+    providers = [
+        ("Twelve Data", "twelve_data", lambda: get_twelve_data(pair, interval)),
+        ("Alpha Vantage", "alpha_vantage", lambda: get_alpha_vantage_data(pair, interval)),
+        ("Finnhub", "finnhub", lambda: get_finnhub_data(pair, interval)),
+        ("Yahoo Finance", "yahoo_finance", lambda: get_yahoo_data(pair, interval, period)),
+    ]
+    results = []
+    for name, key, fetch in providers:
+        if key == "alpha_vantage" and pair not in FX_PARTS:
+            results.append({"provider": name, "status": "UNSUPPORTED",
+                            "candles": 0, "detail": "This provider adapter currently supports FX pairs only."})
+            continue
+        if key == "finnhub" and pair not in FINNHUB_SYMBOLS:
+            results.append({"provider": name, "status": "UNSUPPORTED",
+                            "candles": 0, "detail": "This provider adapter currently supports FX pairs only."})
+            continue
+        try:
+            candles = fetch()
+            if candles:
+                results.append({"provider": name, "status": "SUCCESS",
+                                "candles": len(candles), "detail": "Usable candles received."})
+            else:
+                results.append({"provider": name, "status": "FAILED",
+                                "candles": 0, "detail": "No usable candles returned. Check provider access, limits, symbol and timeframe."})
+        except Exception as error:
+            results.append({"provider": name, "status": "FAILED",
+                            "candles": 0, "detail": type(error).__name__})
+    return results
+
+
 def get_market_data(pair, interval="5m", period="5d"):
     candles, _ = get_market_data_with_source(pair, interval, period)
     return candles
