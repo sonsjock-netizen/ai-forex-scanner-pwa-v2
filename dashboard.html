@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Forex Trading Scanner</title>
+<title>AI Forex Scalping Scanner V2</title>
 
 <style>
 * {
@@ -201,8 +201,8 @@ footer {
 
 <header>
     <div>
-        <h1>AI Forex Trading Scanner</h1>
-        <div class="subtitle">Forex and Gold Market Analysis</div>
+        <h1>AI Forex Scalping Scanner V2</h1>
+        <div class="subtitle">Scalping only · 5-minute entries · 15-minute trend confirmation</div>
     </div>
     <button id="refreshBtn" onclick="loadMarkets()">
         Refresh Markets
@@ -210,8 +210,15 @@ footer {
 </header>
 
 <div class="status" id="status">
-    Waiting for market data...
+    DEMO MODE · SCALPING ONLY · 5m entry / 15m trend · Real trading disabled.
 </div>
+
+<section class="card" style="margin-bottom:16px;">
+    <h2>Provider Diagnostics</h2>
+    <p style="color:#94a3b8;font-size:13px;">Tests all four providers independently for the selected market. This is separate from normal automatic provider fallback.</p>
+    <button type="button" id="diagnosticsBtn" onclick="runProviderDiagnostics()">Test all providers</button>
+    <div id="diagnosticsResults" style="margin-top:12px;"></div>
+</section>
 
 <section style="margin:20px 0;padding:16px;background:#182235;border:1px solid #34445e;border-radius:12px;">
     <h3 style="margin-top:0;">Choose Markets to Scan</h3>
@@ -307,7 +314,10 @@ const trendClass = trend.toLowerCase().replaceAll(" ", "-");
                 </span>
             </div>
 
+            ${createRow("Entry timeframe", data.entry_timeframe || "5m")}
+            ${createRow("15m trend confirmation", data.higher_timeframe_trend || "Unavailable")}
             ${createRow("Data provider", data.data_provider || "Unknown")}
+            ${createRow("Trend data provider", data.trend_data_provider || "Unavailable")}
 
             <div class="section-title">TRADE LEVELS</div>
             ${createRow("Current price", formatPrice(pair, data.price))}
@@ -356,6 +366,33 @@ function clearAllMarkets() {
         "No markets selected. Choose at least one market to scan.";
 }
 
+async function runProviderDiagnostics() {
+    const button = document.getElementById("diagnosticsBtn");
+    const output = document.getElementById("diagnosticsResults");
+    const selected = getSelectedMarkets();
+    const pair = selected[0] || "EURUSD=X";
+    button.disabled = true;
+    button.textContent = "Testing providers...";
+    output.textContent = "Testing Twelve Data, Alpha Vantage, Finnhub and Yahoo Finance for " + (marketNames[pair] || pair) + "...";
+    try {
+        const response = await fetch("/api/provider-diagnostics?pair=" + encodeURIComponent(pair));
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || "Diagnostics request failed");
+        output.innerHTML = data.providers.map(item => {
+            const color = item.status === "SUCCESS" ? "#22c55e" :
+                          item.status === "UNSUPPORTED" ? "#facc15" : "#f87171";
+            return '<div class="row"><span>' + item.provider + '</span><span style="color:' + color + ';font-weight:bold;">' +
+                item.status + ' · ' + item.candles + ' candles</span></div>' +
+                '<div style="font-size:12px;color:#94a3b8;padding:4px 0 9px;">' + item.detail + '</div>';
+        }).join("");
+    } catch (error) {
+        output.textContent = "Diagnostics error: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Test all providers";
+    }
+}
+
 async function loadMarkets() {
     const button = document.getElementById("refreshBtn");
     const status = document.getElementById("status");
@@ -402,9 +439,9 @@ async function loadMarkets() {
     }
 }
 
-// Automatic market refresh every 5 minutes
+// Scalping dashboard starts with no market selected; refresh only selected markets.
 renderMarketOptions();
-loadMarkets();
+document.getElementById("status").textContent = "DEMO MODE · Scalping only. Select markets to begin.";
 setInterval(() => {
     if (!document.hidden) {
         loadMarkets();
