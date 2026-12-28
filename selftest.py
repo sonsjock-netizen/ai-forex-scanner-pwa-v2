@@ -43,16 +43,26 @@ def run_self_tests():
     def timeframe_confirmation():
         assert confirm_scalping_signal({"signal": "BUY"}, "STRONG BULLISH")["signal"] == "BUY"
         assert confirm_scalping_signal({"signal": "SELL"}, "BEARISH")["signal"] == "SELL"
-        assert confirm_scalping_signal({"signal": "BUY"}, "BEARISH")["signal"] == "HOLD"
-        assert confirm_scalping_signal({"signal": "SELL"}, "BULLISH")["signal"] == "HOLD"
+        rejected = confirm_scalping_signal({
+            "signal": "BUY", "entry_price": 100, "stop_loss": 98,
+            "take_profit": 104, "take_profit_1": 102,
+            "take_profit_2": 104, "take_profit_3": 106
+        }, "BEARISH")
+        assert rejected["signal"] == "HOLD"
+        assert rejected["entry_price"] is None and rejected["stop_loss"] is None
+        assert rejected["take_profit_1"] is None and rejected["take_profit_2"] is None
+        assert rejected["take_profit_3"] is None
         missing = confirm_scalping_signal({"signal": "BUY"}, None)
         assert missing["signal"] == "HOLD" and "signal_note" in missing
 
     def risk_and_reward():
         buy = _analyse_with_values(105, {9: 104, 21: 103, 50: 102}, 60, 1)
         sell = _analyse_with_values(95, {9: 96, 21: 97, 50: 98}, 40, -1)
-        assert buy["stop_loss"] < buy["price"] < buy["take_profit"], buy
-        assert sell["take_profit"] < sell["price"] < sell["stop_loss"], sell
+        assert buy["entry_price"] == buy["price"] and sell["entry_price"] == sell["price"]
+        assert buy["stop_loss"] < buy["entry_price"] < buy["take_profit_1"] < buy["take_profit_2"] < buy["take_profit_3"], buy
+        assert sell["take_profit_3"] < sell["take_profit_2"] < sell["take_profit_1"] < sell["entry_price"] < sell["stop_loss"], sell
+        assert buy["take_profit"] == buy["take_profit_2"]
+        assert sell["take_profit"] == sell["take_profit_2"]
         assert buy["risk_reward_ratio"] == 2.0 and buy["risk_levels_valid"] is True
         assert sell["risk_reward_ratio"] == 2.0 and sell["risk_levels_valid"] is True
 
