@@ -20,6 +20,7 @@ from config import APP_NAME, PAIRS, TIMEFRAMES
 import scanner
 from scanner import get_market_data_with_source, get_provider_diagnostics
 from signals import analyze_market, confirm_scalping_signal
+from signal_tracker import process_market, get_history, get_performance
 
 BASE_DIR = Path(__file__).resolve().parent
 HOST = "0.0.0.0"
@@ -82,6 +83,12 @@ class ScannerHandler(BaseHTTPRequestHandler):
                 "providers": get_provider_diagnostics(pair, TIMEFRAMES["entry"])
             })
 
+        elif path == "/api/signal-history":
+            self.send_json({"signals": get_history()})
+
+        elif path == "/api/performance":
+            self.send_json(get_performance())
+
         elif path == "/api/self-test":
             from selftest import run_self_tests
             self.send_json(run_self_tests())
@@ -128,6 +135,7 @@ class ScannerHandler(BaseHTTPRequestHandler):
                     else:
                         results[pair] = confirm_scalping_signal(results[pair], None)
                         results[pair]["trend_data_provider"] = None
+                    process_market(pair, candles, results[pair], provider)
                 else:
                     results[pair] = {
                         "signal": "ERROR",
