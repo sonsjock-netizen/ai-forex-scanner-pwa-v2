@@ -117,11 +117,27 @@ class ScannerHandler(BaseHTTPRequestHandler):
                     results[pair]["trend_timeframe"] = TIMEFRAMES["trend"]
                     if trend_candles:
                         trend_analysis = analyze_market(trend_candles)
-                        results[pair]["higher_timeframe_trend"] = trend_analysis.get("trend", "UNKNOWN")
+                        higher_trend = trend_analysis.get("trend", "UNKNOWN")
+                        results[pair]["higher_timeframe_trend"] = higher_trend
                         results[pair]["trend_data_provider"] = trend_provider
+
+                        raw_signal = results[pair].get("signal", "HOLD")
+                        bullish_confirmation = higher_trend in ("BULLISH", "STRONG BULLISH")
+                        bearish_confirmation = higher_trend in ("BEARISH", "STRONG BEARISH")
+                        if (raw_signal == "BUY" and not bullish_confirmation) or (
+                            raw_signal == "SELL" and not bearish_confirmation
+                        ):
+                            results[pair]["signal"] = "HOLD"
+                            results[pair]["unconfirmed_signal"] = raw_signal
+                            results[pair]["signal_note"] = "5-minute signal did not align with 15-minute trend confirmation."
                     else:
                         results[pair]["higher_timeframe_trend"] = "UNAVAILABLE"
                         results[pair]["trend_data_provider"] = None
+                        raw_signal = results[pair].get("signal", "HOLD")
+                        if raw_signal in ("BUY", "SELL"):
+                            results[pair]["signal"] = "HOLD"
+                            results[pair]["unconfirmed_signal"] = raw_signal
+                            results[pair]["signal_note"] = "No 15-minute trend data; scalping confirmation is required."
                 else:
                     results[pair] = {
                         "signal": "ERROR",
