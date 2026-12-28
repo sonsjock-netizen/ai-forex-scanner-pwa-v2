@@ -249,6 +249,18 @@ footer {
 
 <div class="grid" id="markets"></div>
 
+<section class="card" style="margin-top:16px;">
+    <h2>Signal Performance</h2>
+    <p style="color:#91adbf;font-size:12px;">Calculated from signals tracked by this V2 deployment.</p>
+    <div id="performanceSummary" style="margin-top:10px;">No tracking data yet.</div>
+    <div id="pairPerformance" style="margin-top:10px;"></div>
+</section>
+
+<section class="card" style="margin-top:16px;">
+    <h2>Signal History</h2>
+    <div id="signalHistory" style="margin-top:10px;color:#91adbf;font-size:13px;">No signals recorded yet.</div>
+</section>
+
 <div class="warning">
     MARKET DATA NOTICE — The scanner uses the first provider that returns usable market candles.
     Provider access and data freshness can vary by account, symbol, timeframe, and rate limits.
@@ -415,6 +427,54 @@ async function runProviderDiagnostics() {
     }
 }
 
+function trackingRow(label, value) {
+    return '<div class="row"><span>' + label + '</span><span>' + value + '</span></div>';
+}
+
+async function loadTracking() {
+    try {
+        const responses = await Promise.all([
+            fetch("/api/performance"), fetch("/api/signal-history")
+        ]);
+        if (!responses[0].ok || !responses[1].ok) throw new Error("Tracking data unavailable");
+        const performance = await responses[0].json();
+        const historyData = await responses[1].json();
+        const winRate = performance.win_rate === null ? "N/A" : performance.win_rate + "%";
+        document.getElementById("performanceSummary").innerHTML =
+            trackingRow("Total signals", performance.total_signals) +
+            trackingRow("Open", performance.open) +
+            trackingRow("Resolved", performance.resolved) +
+            trackingRow("Wins / losses", performance.wins + " / " + performance.losses) +
+            trackingRow("Win rate (resolved only)", winRate);
+        const pairRows = Object.entries(performance.by_pair || {}).map(([pair, item]) =>
+            trackingRow(marketNames[pair] || pair,
+                item.wins + " wins · " + item.losses + " losses · " + item.open + " open")
+        ).join("");
+        document.getElementById("pairPerformance").innerHTML = pairRows ||
+            '<p style="color:#91adbf;">Pair statistics will appear after signals are recorded.</p>';
+        const signals = historyData.signals || [];
+        document.getElementById("signalHistory").innerHTML = signals.length ? signals.map(item => {
+            const outcome = item.status === "OPEN" ? "OPEN" : item.outcome;
+            const outcomeColor = outcome === "STOP_LOSS" ? "#fb7185" :
+                outcome.startsWith("TP") ? "#34d399" : "#fbbf24";
+            return '<div style="padding:10px 0;border-bottom:1px solid #1b3a50;">' +
+                '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+                '<strong>' + (marketNames[item.pair] || item.pair) + ' · ' + item.direction + '</strong>' +
+                '<strong style="color:' + outcomeColor + ';">' + outcome + '</strong></div>' +
+                '<div style="font-size:12px;color:#91adbf;margin-top:5px;">Entry ' + formatPrice(item.pair, item.entry_price) +
+                ' · SL ' + formatPrice(item.pair, item.stop_loss) +
+                ' · TP1 ' + formatPrice(item.pair, item.tp1) +
+                ' · TP2 ' + formatPrice(item.pair, item.tp2) +
+                ' · TP3 ' + formatPrice(item.pair, item.tp3) + '</div>' +
+                '<div style="font-size:11px;color:#66869a;margin-top:4px;">' + item.entry_time +
+                ' · ' + (item.provider || "Unknown provider") + '</div></div>';
+        }).join("") : "No confirmed BUY/SELL signals recorded yet.";
+    } catch (error) {
+        document.getElementById("performanceSummary").textContent =
+            "Tracking data unavailable: " + error.message;
+    }
+}
+
 async function loadMarkets() {
     const button = document.getElementById("refreshBtn");
     const status = document.getElementById("status");
@@ -452,6 +512,7 @@ async function loadMarkets() {
         status.textContent =
             "Scanned " + selected.length + " market(s). Last updated: " +
             new Date().toLocaleTimeString();
+        await loadTracking();
 
     } catch (error) {
         status.textContent = "Error: " + error.message;
@@ -463,6 +524,7 @@ async function loadMarkets() {
 
 // Scalping dashboard starts with no market selected; refresh only selected markets.
 renderMarketOptions();
+loadTracking();
 document.getElementById("status").textContent = "DEMO MODE · Scalping only. Select markets to begin.";
 
 setInterval(() => {
