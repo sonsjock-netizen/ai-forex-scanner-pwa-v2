@@ -231,18 +231,6 @@ footer {
     DEMO MODE · SCALPING ONLY · 5m entry / 15m trend · Real trading disabled.
 </div>
 
-<section class="card" style="margin-bottom:16px;" id="engineTestPanel">
-    <h2>Stage 1 · Scalping Engine Tests</h2>
-    <p style="color:#91adbf;font-size:13px;">Checks signal rules, 5m/15m confirmation, risk levels, signal quality and provider fallback. Offline logic tests only — not a profitability test.</p>
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0;">
-        <button type="button" id="engineTestBtn" onclick="runEngineSelfTest()">Run Stage 1 Tests</button>
-        <strong id="engineTestSummary" style="color:#91adbf;">Not run yet</strong>
-    </div>
-    <div id="engineTestResults" aria-live="polite">
-        <div style="color:#91adbf;font-size:13px;">Loading engine test results...</div>
-    </div>
-</section>
-
 <section class="card" style="margin-bottom:16px;">
     <h2>Provider Diagnostics</h2>
     <p style="color:#91adbf;font-size:13px;">Tests all four providers independently for the selected market. This is separate from normal automatic provider fallback.</p>
@@ -400,50 +388,6 @@ function clearAllMarkets() {
         "No markets selected. Choose at least one market to scan.";
 }
 
-async function runEngineSelfTest() {
-    const button = document.getElementById("engineTestBtn");
-    const summary = document.getElementById("engineTestSummary");
-    const output = document.getElementById("engineTestResults");
-    button.disabled = true;
-    button.textContent = "Running tests...";
-    summary.textContent = "Testing...";
-    output.innerHTML = '<div style="color:#91adbf;font-size:13px;">Running all five offline checks...</div>';
-
-    try {
-        const response = await fetch("/api/self-test", { cache: "no-store" });
-        const data = await response.json();
-        if (!response.ok || data.error) throw new Error(data.error || "Self-test request failed");
-
-        const passed = Number(data.passed || 0);
-        const total = Number(data.total || 0);
-        const allPassed = data.status === "passed" && passed === total;
-        summary.textContent = passed + " / " + total + " tests passed";
-        summary.style.color = allPassed ? "#34d399" : "#fda4af";
-
-        output.innerHTML = (data.tests || []).map(item => {
-            const ok = item.status === "PASS";
-            const color = ok ? "#34d399" : "#fda4af";
-            const mark = ok ? "PASS" : "FAIL";
-            return '<div class="row"><span>' + item.test + '</span><strong style="color:' + color + ';">' + mark + '</strong></div>' +
-                (item.detail ? '<div style="font-size:12px;color:#fda4af;padding:4px 0;">' + item.detail + '</div>' : '');
-        }).join("");
-
-        const mode = document.createElement("div");
-        mode.style.cssText = "font-size:12px;color:#91adbf;margin-top:10px;line-height:1.5;";
-        mode.textContent = "Mode: " + (data.mode || "DEMO") + " · Strategy: " +
-            (data.strategy || "SCALPING_ONLY") + " · Live trading: " + (data.live_trading || "disabled") +
-            ". " + (data.note || "");
-        output.appendChild(mode);
-    } catch (error) {
-        summary.textContent = "Test unavailable";
-        summary.style.color = "#fda4af";
-        output.textContent = "Engine test error: " + error.message;
-    } finally {
-        button.disabled = false;
-        button.textContent = "Run Stage 1 Tests";
-    }
-}
-
 async function runProviderDiagnostics() {
     const button = document.getElementById("diagnosticsBtn");
     const output = document.getElementById("diagnosticsResults");
@@ -520,7 +464,7 @@ async function loadMarkets() {
 // Scalping dashboard starts with no market selected; refresh only selected markets.
 renderMarketOptions();
 document.getElementById("status").textContent = "DEMO MODE · Scalping only. Select markets to begin.";
-runEngineSelfTest();
+
 setInterval(() => {
     if (!document.hidden) {
         loadMarkets();
