@@ -274,7 +274,7 @@ footer {
         <h2 style="margin:0;">Signal History</h2>
         <button type="button" onclick="downloadSignalHistoryPDF()">Download Full History PDF</button>
     </div>
-    <p style="color:#91adbf;font-size:12px;margin:10px 0;">The PDF includes every signal saved in the database, with Entry, SL, TP1, TP2, TP3, status, exit price and provider.</p>
+    <p style="color:#91adbf;font-size:12px;margin:10px 0;">This page keeps a rolling 24-hour copy of signal history in this browser, including after refresh. The PDF includes the full server-side database history.</p>
     <div id="signalHistory" style="margin-top:10px;color:#91adbf;font-size:13px;">No signals recorded yet.</div>
 </section>
 
@@ -462,7 +462,78 @@ function trackingRow(label, value) {
     return '<div class="row"><span>' + label + '</span><span>' + value + '</span></div>';
 }
 
+const SIGNAL_CACHE_KEY = "ai_forex_scanner_v2_signal_history_24h";
+const SIGNAL_CACHE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function signalTimestamp(item) {
+    const value = item.entry_time || item.created_at;
+    const timestamp = Date.parse(value || "");
+    return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function getCachedSignals() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SIGNAL_CACHE_KEY) || "[]");
+        if (!Array.isArray(saved)) return [];
+        const cutoff = Date.now() - SIGNAL_CACHE_WINDOW_MS;
+        return saved.filter(item => {
+            const timestamp = signalTimestamp(item);
+            return timestamp !== null && timestamp >= cutoff && timestamp <= Date.now() + 5 * 60 * 1000;
+        });
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveRecentSignals(serverSignals) {
+    const combined = [...getCachedSignals(), ...(Array.isArray(serverSignals) ? serverSignals : [])];
+    const unique = new Map();
+    combined.forEach(item => {
+        const key = item.id != null ? "id:" + item.id : "signal:" + item.pair + ":" + item.entry_time;
+        const previous = unique.get(key);
+        unique.set(key, previous ? { ...previous, ...item } : item);
+    });
+    const cutoff = Date.now() - SIGNAL_CACHE_WINDOW_MS;
+    const recent = [...unique.values()]
+        .filter(item => {
+            const timestamp = signalTimestamp(item);
+            return timestamp !== null && timestamp >= cutoff && timestamp <= Date.now() + 5 * 60 * 1000;
+        })
+        .sort((a, b) => (signalTimestamp(b) || 0) - (signalTimestamp(a) || 0));
+    try {
+        localStorage.setItem(SIGNAL_CACHE_KEY, JSON.stringify(recent));
+    } catch (error) {
+        console.warn("Could not save 24-hour signal history in this browser.", error);
+    }
+    return recent;
+}
+
+function renderSignalHistory(signals, cachedOnly = false) {
+    const container = document.getElementById("signalHistory");
+    container.innerHTML = signals.length ? signals.map(item => {
+        const outcome = item.status === "OPEN" ? "OPEN" : (item.outcome || item.status || "UNKNOWN");
+        const outcomeColor = outcome === "STOP_LOSS" ? "#fb7185" :
+            outcome.startsWith("TP") ? "#34d399" : "#fbbf24";
+        return '<div style="padding:10px 0;border-bottom:1px solid #1b3a50;">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<strong>' + (marketNames[item.pair] || item.pair) + ' · ' + item.direction + '</strong>' +
+            '<strong style="color:' + outcomeColor + ';">' + outcome + '</strong></div>' +
+            '<div style="font-size:12px;color:#91adbf;margin-top:5px;">Entry ' + formatPrice(item.pair, item.entry_price) +
+            ' · SL ' + formatPrice(item.pair, item.stop_loss) +
+            ' · TP1 ' + formatPrice(item.pair, item.tp1) +
+            ' · TP2 ' + formatPrice(item.pair, item.tp2) +
+            ' · TP3 ' + formatPrice(item.pair, item.tp3) + '</div>' +
+            '<div style="font-size:11px;color:#66869a;margin-top:4px;">' + item.entry_time +
+            ' · ' + (item.provider || "Unknown provider") + '</div></div>';
+    }).join("") : "No confirmed BUY/SELL signals recorded in the last 24 hours.";
+    if (cachedOnly && signals.length) {
+        container.innerHTML += '<div style="font-size:11px;color:#fbbf24;margin-top:8px;">Showing this browser’s saved 24-hour copy. Server history could not be refreshed.</div>';
+    }
+}
+
 async function loadTracking() {
+    const cachedSignals = getCachedSignals();
+    if (cachedSignals.length) renderSignalHistory(cachedSignals, true);
     try {
         const responses = await Promise.all([
             fetch("/api/performance"), fetch("/api/signal-history")
@@ -484,26 +555,12 @@ async function loadTracking() {
         ).join("");
         document.getElementById("pairPerformance").innerHTML = pairRows ||
             '<p style="color:#91adbf;">Pair statistics will appear after signals are recorded.</p>';
-        const signals = historyData.signals || [];
-        document.getElementById("signalHistory").innerHTML = signals.length ? signals.map(item => {
-            const outcome = item.status === "OPEN" ? "OPEN" : item.outcome;
-            const outcomeColor = outcome === "STOP_LOSS" ? "#fb7185" :
-                outcome.startsWith("TP") ? "#34d399" : "#fbbf24";
-            return '<div style="padding:10px 0;border-bottom:1px solid #1b3a50;">' +
-                '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-                '<strong>' + (marketNames[item.pair] || item.pair) + ' · ' + item.direction + '</strong>' +
-                '<strong style="color:' + outcomeColor + ';">' + outcome + '</strong></div>' +
-                '<div style="font-size:12px;color:#91adbf;margin-top:5px;">Entry ' + formatPrice(item.pair, item.entry_price) +
-                ' · SL ' + formatPrice(item.pair, item.stop_loss) +
-                ' · TP1 ' + formatPrice(item.pair, item.tp1) +
-                ' · TP2 ' + formatPrice(item.pair, item.tp2) +
-                ' · TP3 ' + formatPrice(item.pair, item.tp3) + '</div>' +
-                '<div style="font-size:11px;color:#66869a;margin-top:4px;">' + item.entry_time +
-                ' · ' + (item.provider || "Unknown provider") + '</div></div>';
-        }).join("") : "No confirmed BUY/SELL signals recorded yet.";
+        const recentSignals = saveRecentSignals(historyData.signals || []);
+        renderSignalHistory(recentSignals);
     } catch (error) {
         document.getElementById("performanceSummary").textContent =
             "Tracking data unavailable: " + error.message;
+        renderSignalHistory(cachedSignals, true);
     }
 }
 
