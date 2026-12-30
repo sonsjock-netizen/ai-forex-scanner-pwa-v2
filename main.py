@@ -21,6 +21,7 @@ import scanner
 from scanner import get_market_data_with_source, get_provider_diagnostics
 from signals import analyze_market, confirm_scalping_signal
 from signal_tracker import process_market, get_history, get_performance
+from pdf_export import build_signal_history_pdf
 
 BASE_DIR = Path(__file__).resolve().parent
 HOST = "0.0.0.0"
@@ -85,6 +86,22 @@ class ScannerHandler(BaseHTTPRequestHandler):
 
         elif path == "/api/signal-history":
             self.send_json({"signals": get_history()})
+
+        elif path == "/api/signal-history.pdf":
+            try:
+                pdf_bytes = build_signal_history_pdf(get_history(limit=None))
+                filename = "AI_Forex_Scanner_V2_Signal_History_" + __import__("datetime").datetime.now().strftime("%Y%m%d") + ".pdf"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Disposition", 'attachment; filename="' + filename + '"')
+                self.send_header("Content-Length", str(len(pdf_bytes)))
+                self.end_headers()
+                self.wfile.write(pdf_bytes)
+            except Exception as error:
+                self.send_response(500)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(("Could not generate signal history PDF: " + str(error)).encode("utf-8"))
 
         elif path == "/api/performance":
             self.send_json(get_performance())
