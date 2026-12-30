@@ -270,7 +270,11 @@ footer {
 </section>
 
 <section class="card" style="margin-top:16px;">
-    <h2>Signal History</h2>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <h2 style="margin:0;">Signal History</h2>
+        <button type="button" onclick="downloadSignalHistoryPDF()">Download Full History PDF</button>
+    </div>
+    <p style="color:#91adbf;font-size:12px;margin:10px 0;">The PDF includes every signal saved in the database, with Entry, SL, TP1, TP2, TP3, status, exit price and provider.</p>
     <div id="signalHistory" style="margin-top:10px;color:#91adbf;font-size:13px;">No signals recorded yet.</div>
 </section>
 
@@ -448,6 +452,10 @@ async function runProviderDiagnostics() {
         button.disabled = false;
         button.textContent = "Test all providers";
     }
+}
+
+function downloadSignalHistoryPDF() {
+    window.location.href = "/api/signal-history.pdf";
 }
 
 function trackingRow(label, value) {
