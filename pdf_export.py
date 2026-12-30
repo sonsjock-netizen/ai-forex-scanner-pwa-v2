@@ -36,7 +36,7 @@ def build_signal_history_pdf(records):
         Paragraph(
             "All recorded BUY/SELL signals, including entry, stop loss, all three take-profit levels and tracked outcome.",
             styles["BodyText"]
-        ]),
+        ),
         Spacer(1, 4 * mm),
         Paragraph(
             "Generated: " + datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
