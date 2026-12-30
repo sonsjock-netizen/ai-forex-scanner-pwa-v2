@@ -113,9 +113,16 @@ def process_market(pair, candles, signal_data, provider=None, db_path=None):
         connection.close()
 
 def get_history(limit=100, db_path=None):
+    """Return newest history rows; limit=None returns the complete archive."""
     connection = _connect(db_path)
     try:
-        rows = connection.execute("SELECT * FROM signals ORDER BY id DESC LIMIT ?", (max(1, min(int(limit), 500)),)).fetchall()
+        if limit is None:
+            rows = connection.execute("SELECT * FROM signals ORDER BY id DESC").fetchall()
+        else:
+            rows = connection.execute(
+                "SELECT * FROM signals ORDER BY id DESC LIMIT ?",
+                (max(1, min(int(limit), 500)),)
+            ).fetchall()
         return [dict(row) for row in rows]
     finally:
         connection.close()
