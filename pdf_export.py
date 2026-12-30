@@ -35,7 +35,7 @@ def build_signal_history_pdf(records):
         Paragraph("AI Forex Scanner V2 — Complete Signal History", styles["ReportTitle"]),
         Paragraph(
             "All recorded BUY/SELL signals, including entry, stop loss, all three take-profit levels and tracked outcome.",
-            styles["BodyText"
+            styles["BodyText"]
         ]),
         Spacer(1, 4 * mm),
         Paragraph(
